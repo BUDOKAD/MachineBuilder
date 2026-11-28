@@ -1,0 +1,84 @@
+﻿# ==========================================
+# Unreal Engine generated files
+# ==========================================
+
+Binaries/
+Plugins/**/Binaries/*
+Build/*
+!Build/*/
+Build/*/**
+!Build/*/PakBlacklist*.txt
+!Build/**/*.ico
+
+Intermediate/
+Plugins/**/Intermediate/*
+DerivedDataCache/
+Saved/
+*_BuiltData.uasset
+
+# Unreal source art generated files
+SourceArt/**/*.png
+SourceArt/**/*.tga
+
+# ==========================================
+# Compiled files
+# ==========================================
+
+*.slo
+*.lo
+*.o
+*.obj
+*.gch
+*.pch
+
+*.so
+*.dylib
+*.dll
+*.lib
+*.a
+*.lai
+*.la
+*.exp
+*.ilk
+*.pdb
+
+*.exe
+*.out
+*.app
+*.ipa
+
+# ==========================================
+# Visual Studio / IDE
+# ==========================================
+
+.vs/
+.vscode/
+.idea/
+
+*.sln
+*.slnx
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+
+.vsconfig
+
+# ==========================================
+# Temporary files
+# ==========================================
+
+*.log
+*.tmp
+*.uproject.backup
+
+# ==========================================
+# Operating system
+# ==========================================
+
+Thumbs.db
+.DS_Store
+
+# Local shader tooling configuration
+shadertoolsconfig.json
