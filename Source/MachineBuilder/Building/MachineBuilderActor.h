@@ -3,12 +3,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+
+#include "Data/MachineDataTypes.h"
 #include "MachineBuilderActor.generated.h"
 
 class UMachineGraphComponent;
 class UMachinePartDefinition;
 class USceneComponent;
-class UStaticMeshComponent;
+class UMachinePartVisualComponent;
 
 UCLASS(BlueprintType, Blueprintable)
 class MACHINEBUILDER_API AMachineBuilderActor : public AActor
@@ -34,6 +36,13 @@ public:
         const FGuid& NodeID,
         FString& OutError
     );
+    // Changes the visual damage stage of a specific machine part.
+	UFUNCTION(BlueprintCallable, Category = "Machine Builder|Visuals")
+	bool SetPartDamageStage(
+    const FGuid& NodeID,
+    EMachineDamageStage NewStage,
+    FString& OutError
+);
 
     // Returns the machine graph managed by this builder.
     UFUNCTION(BlueprintPure, Category = "Machine Builder")
@@ -61,5 +70,5 @@ private:
 
     // Visual components indexed by their graph node IDs.
     UPROPERTY(Transient)
-    TMap<FGuid, TObjectPtr<UStaticMeshComponent>> PartVisuals;
+    TMap<FGuid, TObjectPtr<UMachinePartVisualComponent>> PartVisuals;
 };

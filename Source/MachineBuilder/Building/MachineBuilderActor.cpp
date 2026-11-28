@@ -1,8 +1,8 @@
-
 #include "Building/MachineBuilderActor.h"
 
+#include "Building/MachinePartVisualComponent.h"
+
 #include "Components/SceneComponent.h"
-#include "Components/StaticMeshComponent.h"
 
 #include "Data/MachinePartDefinition.h"
 #include "Graph/MachineGraphComponent.h"
@@ -22,6 +22,7 @@ AMachineBuilderActor::AMachineBuilderActor()
     );
 }
 
+
 bool AMachineBuilderActor::AddPart(
     UMachinePartDefinition* Definition,
     FTransform WorldTransform,
@@ -34,12 +35,6 @@ bool AMachineBuilderActor::AddPart(
     if (!IsValid(Definition))
     {
         OutError = TEXT("Part definition is invalid.");
-        return false;
-    }
-
-    if (!IsValid(Definition->Mesh))
-    {
-        OutError = TEXT("Part definition has no valid static mesh.");
         return false;
     }
 
@@ -65,9 +60,9 @@ bool AMachineBuilderActor::AddPart(
         return false;
     }
 
-    // Create visual representation.
-    UStaticMeshComponent* Visual =
-        NewObject<UStaticMeshComponent>(this);
+    // Create dedicated visual component.
+    UMachinePartVisualComponent* Visual =
+        NewObject<UMachinePartVisualComponent>(this);
 
     if (!IsValid(Visual))
     {
@@ -78,23 +73,30 @@ bool AMachineBuilderActor::AddPart(
         return false;
     }
 
-    Visual->SetMobility(EComponentMobility::Movable);
-    Visual->SetStaticMesh(Definition->Mesh);
+    // Initialize visual component using part definition.
+    if (!Visual->InitializeFromDefinition(Definition, OutError))
+    {
+        FString RollbackError;
+        MachineGraph->RemoveNode(NewNodeID, RollbackError);
+
+        return false;
+    }
 
     Visual->SetupAttachment(SceneRoot);
     Visual->SetRelativeTransform(RelativeTransform);
 
-    // Register the component as an instance component.
     AddInstanceComponent(Visual);
     Visual->RegisterComponent();
 
-    // Store visual component using the graph node ID.
+    // Associate visual component with graph node.
     PartVisuals.Add(NewNodeID, Visual);
 
     OutNodeID = NewNodeID;
 
     return true;
 }
+
+
 
 bool AMachineBuilderActor::RemovePart(
     const FGuid& NodeID,
@@ -108,19 +110,18 @@ bool AMachineBuilderActor::RemovePart(
         return false;
     }
 
-    // Remove graph node and all connected edges.
     if (!MachineGraph->RemoveNode(NodeID, OutError))
     {
         return false;
     }
 
     // Remove visual representation.
-    TObjectPtr<UStaticMeshComponent>* FoundVisual =
+    TObjectPtr<UMachinePartVisualComponent>* FoundVisual =
         PartVisuals.Find(NodeID);
 
     if (FoundVisual != nullptr)
     {
-        UStaticMeshComponent* Visual = FoundVisual->Get();
+        UMachinePartVisualComponent* Visual = FoundVisual->Get();
 
         PartVisuals.Remove(NodeID);
 
@@ -132,6 +133,47 @@ bool AMachineBuilderActor::RemovePart(
 
     return true;
 }
+
+bool AMachineBuilderActor::SetPartDamageStage(
+    const FGuid& NodeID,
+    EMachineDamageStage NewStage,
+    FString& OutError)
+{
+    OutError.Reset();
+
+    if (!NodeID.IsValid())
+    {
+        OutError = TEXT("Node ID is invalid.");
+        return false;
+    }
+
+    if (!IsValid(MachineGraph) ||
+        MachineGraph->FindNode(NodeID) == nullptr)
+    {
+        OutError = TEXT("Machine part does not exist in the graph.");
+        return false;
+    }
+
+    TObjectPtr<UMachinePartVisualComponent>* FoundVisual =
+        PartVisuals.Find(NodeID);
+
+    if (FoundVisual == nullptr)
+    {
+        OutError = TEXT("Visual component was not found.");
+        return false;
+    }
+
+    UMachinePartVisualComponent* Visual = FoundVisual->Get();
+
+    if (!IsValid(Visual))
+    {
+        OutError = TEXT("Visual component is invalid.");
+        return false;
+    }
+
+    return Visual->SetDamageStage(NewStage, OutError);
+}
+
 
 UMachineGraphComponent*
 AMachineBuilderActor::GetMachineGraph() const
