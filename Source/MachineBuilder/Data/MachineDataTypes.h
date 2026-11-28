@@ -26,6 +26,49 @@ enum class EConnectionType : uint8
     Electrical,
     Data
 };
+UENUM(BlueprintType)
+enum class EMachineDamageType : uint8
+{
+    Penetration,
+    Fragmentation,
+    Electrical
+};
+
+UENUM(BlueprintType)
+enum class EMachineDamageStage : uint8
+{
+    Pristine,
+    Light,
+    Heavy,
+    Destroyed
+};
+
+USTRUCT(BlueprintType)
+struct FMachineDamageProfile
+{
+    GENERATED_BODY()
+
+    // Maximum durability of this part.
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Damage")
+    float MaxDurability = 100.0f;
+
+    // Resistance values: 0 = no resistance, 1 = immune.
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Damage")
+    float PenetrationResistance = 0.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Damage")
+    float FragmentationResistance = 0.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Damage")
+    float ElectricalResistance = 0.0f;
+
+    // Thresholds based on remaining durability fraction.
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Damage")
+    float LightDamageThreshold = 0.75f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Damage")
+    float HeavyDamageThreshold = 0.50f;
+};
 
 USTRUCT(BlueprintType)
 struct FMachineAttachmentPoint
