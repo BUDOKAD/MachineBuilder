@@ -38,6 +38,19 @@ public:
     UFUNCTION(BlueprintPure, Category = "Machine Builder|Visuals")
     UMachinePartDefinition* GetPartDefinition() const;
 
+    // Registers a new impact record for this machine part.
+	bool AddHitRecord(
+    FMachineHitRecord HitRecord,
+    FGuid& OutHitID,
+    FString& OutError
+	);
+
+// Returns all registered impact records.
+const TArray<FMachineHitRecord>& GetHitRecords() const;
+
+// Removes all impact records.
+void ClearHitRecords();
+
 private:
 
     UPROPERTY(Transient)
@@ -51,6 +64,10 @@ private:
     )
     EMachineDamageStage CurrentDamageStage =
         EMachineDamageStage::Pristine;
+
+    // Runtime impact records stored in part-local coordinates.
+	UPROPERTY(Transient)
+	TArray<FMachineHitRecord> HitRecords;
 
     UStaticMesh* ResolveMeshForStage(
         EMachineDamageStage Stage

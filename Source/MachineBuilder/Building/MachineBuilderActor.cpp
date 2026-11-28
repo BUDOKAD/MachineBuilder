@@ -175,6 +175,141 @@ bool AMachineBuilderActor::SetPartDamageStage(
 }
 
 
+bool AMachineBuilderActor::RegisterPartHit(
+    const FGuid& NodeID,
+    const FVector& WorldPosition,
+    const FVector& WorldNormal,
+    EMachineDamageType DamageType,
+    float HitStrength,
+    float HitRadius,
+    FGuid& OutHitID,
+    FString& OutError)
+{
+    OutHitID.Invalidate();
+    OutError.Reset();
+
+    if (!NodeID.IsValid())
+    {
+        OutError = TEXT("Node ID is invalid.");
+        return false;
+    }
+
+    if (!FMath::IsFinite(WorldPosition.X) ||
+        !FMath::IsFinite(WorldPosition.Y) ||
+        !FMath::IsFinite(WorldPosition.Z))
+    {
+        OutError = TEXT("World position is invalid.");
+        return false;
+    }
+
+    if (!FMath::IsFinite(WorldNormal.X) ||
+        !FMath::IsFinite(WorldNormal.Y) ||
+        !FMath::IsFinite(WorldNormal.Z) ||
+        WorldNormal.IsNearlyZero())
+    {
+        OutError = TEXT("World normal is invalid.");
+        return false;
+    }
+
+    if (!IsValid(MachineGraph) ||
+        MachineGraph->FindNode(NodeID) == nullptr)
+    {
+        OutError = TEXT("Machine part does not exist in the graph.");
+        return false;
+    }
+
+    TObjectPtr<UMachinePartVisualComponent>* FoundVisual =
+        PartVisuals.Find(NodeID);
+
+    if (FoundVisual == nullptr)
+    {
+        OutError = TEXT("Visual component was not found.");
+        return false;
+    }
+
+    UMachinePartVisualComponent* Visual = FoundVisual->Get();
+
+    if (!IsValid(Visual))
+    {
+        OutError = TEXT("Visual component is invalid.");
+        return false;
+    }
+        const FTransform PartTransform =
+        Visual->GetComponentTransform();
+
+    // Convert world position into part-local space.
+    const FVector LocalPosition =
+        PartTransform.InverseTransformPosition(WorldPosition);
+
+    // Convert the world-space normal into local-space normal.
+    const FVector LocalNormal =
+        PartTransform.ToMatrixWithScale()
+            .GetTransposed()
+            .TransformVector(WorldNormal)
+            .GetSafeNormal();
+
+    FMachineHitRecord HitRecord;
+
+    HitRecord.NodeID = NodeID;
+    HitRecord.LocalPosition = LocalPosition;
+    HitRecord.LocalNormal = LocalNormal;
+    HitRecord.DamageType = DamageType;
+    HitRecord.HitStrength = HitStrength;
+    HitRecord.HitRadius = HitRadius;
+
+    return Visual->AddHitRecord(
+        MoveTemp(HitRecord),
+        OutHitID,
+        OutError
+    );
+}
+
+
+bool AMachineBuilderActor::GetPartHitRecordCount(
+    const FGuid& NodeID,
+    int32& OutHitCount,
+    FString& OutError
+) const
+{
+    OutHitCount = 0;
+    OutError.Reset();
+
+    if (!NodeID.IsValid())
+    {
+        OutError = TEXT("Node ID is invalid.");
+        return false;
+    }
+
+    if (!IsValid(MachineGraph) ||
+        MachineGraph->FindNode(NodeID) == nullptr)
+    {
+        OutError = TEXT("Machine part does not exist in the graph.");
+        return false;
+    }
+
+    const TObjectPtr<UMachinePartVisualComponent>* FoundVisual =
+        PartVisuals.Find(NodeID);
+
+    if (FoundVisual == nullptr)
+    {
+        OutError = TEXT("Visual component was not found.");
+        return false;
+    }
+
+    const UMachinePartVisualComponent* Visual = FoundVisual->Get();
+
+    if (!IsValid(Visual))
+    {
+        OutError = TEXT("Visual component is invalid.");
+        return false;
+    }
+
+    OutHitCount = Visual->GetHitRecords().Num();
+    return true;
+}
+
+
+
 UMachineGraphComponent*
 AMachineBuilderActor::GetMachineGraph() const
 {

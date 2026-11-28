@@ -42,8 +42,28 @@ public:
     const FGuid& NodeID,
     EMachineDamageStage NewStage,
     FString& OutError
-);
+	);
 
+	// Registers an impact on a specific machine part.
+	UFUNCTION(BlueprintCallable, Category = "Machine Builder|Damage")
+	bool RegisterPartHit(
+	const FGuid& NodeID,
+	const FVector& WorldPosition,
+	const FVector& WorldNormal,
+	EMachineDamageType DamageType,
+	float HitStrength,
+	float HitRadius,
+	FGuid& OutHitID,
+	FString& OutError
+	);
+
+	// Returns the number of registered hits for a machine part.
+	UFUNCTION(BlueprintCallable, Category = "Machine Builder|Damage")
+	bool GetPartHitRecordCount(
+	const FGuid& NodeID,
+	int32& OutHitCount,
+	FString& OutError
+	) const;
     // Returns the machine graph managed by this builder.
     UFUNCTION(BlueprintPure, Category = "Machine Builder")
     UMachineGraphComponent* GetMachineGraph() const;

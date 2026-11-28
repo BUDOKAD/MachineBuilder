@@ -130,3 +130,114 @@ UMachinePartVisualComponent::ResolveMeshForStage(
         return PartDefinition->Mesh;
     }
 }
+bool UMachinePartVisualComponent::AddHitRecord(
+    FMachineHitRecord HitRecord,
+    FGuid& OutHitID,
+    FString& OutError)
+
+{
+    OutHitID.Invalidate();
+    OutError.Reset();
+
+    if (!HitRecord.NodeID.IsValid())
+    {
+        OutError = TEXT("Hit record has an invalid Node ID.");
+        return false;
+    }
+
+    auto IsFiniteVector = [](const FVector& Value)
+    {
+        return FMath::IsFinite(Value.X) &&
+               FMath::IsFinite(Value.Y) &&
+               FMath::IsFinite(Value.Z);
+    };
+
+    if (!IsFiniteVector(HitRecord.LocalPosition))
+    {
+        OutError = TEXT("Hit position contains invalid values.");
+        return false;
+    }
+
+    if (!IsFiniteVector(HitRecord.LocalNormal) ||
+        HitRecord.LocalNormal.IsNearlyZero())
+    {
+        OutError = TEXT("Hit normal is invalid.");
+        return false;
+    }
+
+    if (!FMath::IsFinite(HitRecord.HitStrength) ||
+        HitRecord.HitStrength <= 0.0f)
+    {
+        OutError = TEXT("Hit strength must be positive and finite.");
+        return false;
+    }
+
+    if (!FMath::IsFinite(HitRecord.HitRadius) ||
+        HitRecord.HitRadius < 0.0f)
+    {
+        OutError = TEXT("Hit radius cannot be negative or non-finite.");
+        return false;
+    }
+
+    switch (HitRecord.DamageType)
+    {
+        case EMachineDamageType::Penetration:
+        case EMachineDamageType::Fragmentation:
+        case EMachineDamageType::Electrical:
+            break;
+
+        default:
+            OutError = TEXT("Invalid damage type.");
+            return false;
+    }
+
+    // Generate an ID if this is a new hit record.
+    if (!HitRecord.HitID.IsValid())
+    {
+        do
+        {
+            HitRecord.HitID = FGuid::NewGuid();
+        }
+        while (HitRecords.ContainsByPredicate(
+            [&HitRecord](const FMachineHitRecord& Existing)
+            {
+                return Existing.HitID == HitRecord.HitID;
+            }
+        ));
+    }
+    else
+    {
+        const bool bDuplicateID = HitRecords.ContainsByPredicate(
+            [&HitRecord](const FMachineHitRecord& Existing)
+            {
+                return Existing.HitID == HitRecord.HitID;
+            }
+        );
+
+        if (bDuplicateID)
+        {
+            OutError = TEXT("Hit ID already exists.");
+            return false;
+        }
+    }
+
+    // Always normalize the stored impact normal.
+    HitRecord.LocalNormal.Normalize();
+
+    HitRecords.Add(MoveTemp(HitRecord));
+
+    OutHitID = HitRecords.Last().HitID;
+
+    return true;
+	}
+
+	const TArray<FMachineHitRecord>&
+	UMachinePartVisualComponent::GetHitRecords() const
+	{
+	return HitRecords;
+	}
+
+	void UMachinePartVisualComponent::ClearHitRecords()
+	{
+	HitRecords.Empty();
+	}

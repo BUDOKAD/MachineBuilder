@@ -147,3 +147,36 @@ struct FMachineEdge
     UPROPERTY()
     EConnectionType ConnectionType = EConnectionType::Structural;
 };
+
+USTRUCT(BlueprintType)
+struct FMachineHitRecord
+{
+    GENERATED_BODY()
+
+    // Unique identifier of this impact record.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Damage|Impact")
+    FGuid HitID;
+
+    // Graph node identifying the damaged machine part.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Damage|Impact")
+    FGuid NodeID;
+
+    // Impact position relative to the machine part.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Damage|Impact")
+    FVector LocalPosition = FVector::ZeroVector;
+
+    // Impact surface normal in local space.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Damage|Impact")
+    FVector LocalNormal = FVector::UpVector;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Damage|Impact")
+    EMachineDamageType DamageType = EMachineDamageType::Penetration;
+
+    // Gameplay-defined impact strength.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Damage|Impact")
+    float HitStrength = 1.0f;
+
+    // Impact radius in Unreal units (centimeters).
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Damage|Impact")
+    float HitRadius = 10.0f;
+};
