@@ -8,7 +8,11 @@ Machine Builder is a modular machine construction game project built with Unreal
 - Independent per-part durability, damage resistance, damage stages, impact-angle evaluation and local hit records.
 - Damage notifications exposed to Blueprint.
 
-The last implementation baseline is Commit 003 (`51a10df`), with 35 declared automation tests and a previously reported passing run. This is not a playable release. Modular physics, functional machinery and an interactive construction workshop are planned rather than implemented.
+- Stable versioned part identities and an in-memory catalogue.
+- Independent machine design model, structured validation and atomic editing commands.
+- Conversion between design data and standalone graph representations.
+
+Commit 005 extends the foundation with 141 editor automation tests, with a reported passing run (0 failures and 0 skips). This is not a playable release. Modular physics, functional machinery and an interactive construction workshop are planned rather than implemented.
 
 ## Development
 Requires Unreal Engine 5.6, Visual Studio 2022 with C++ tooling and Git on Windows. Open `MachineBuilder.uproject` or generate IDE project files, build `MachineBuilderEditor` (Win64 Development), and run the MachineBuilder automation suite in the editor. See [development notes](Docs/Development.md) and [changelog](CHANGELOG.md).

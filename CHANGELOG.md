@@ -2,7 +2,15 @@
 
 This file records development increments, not released product versions.
 
-## Unreleased — documentation baseline (Commit 004)
+## Unreleased — machine design foundation (Commit 005)
+- Add stable versioned part identities and catalogue lookup.
+- Add independent design data, validation reports and atomic editing commands.
+- Preserve topology identifiers in standalone graph conversion.
+- Harden definition validation and protect template identity.
+- Extend automation coverage to 141 tests; reported passing run.
+- Persistence, interactive workshop and live actor synchronization remain planned.
+
+## Commit 004 — ee86766 (2026-11-29)
 - Add project overview and development notes.
 - Record current implementation baseline and testing status.
 - Maintain detailed design, architecture and engineering planning separately from this public repository.

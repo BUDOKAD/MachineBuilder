@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/PrimaryAssetId.h"
+#include "Identity/MachineIdentityTypes.h"
 #include "MachineDataTypes.generated.h"
 
 UENUM(BlueprintType)
@@ -146,6 +147,10 @@ struct FMachineNode
 
     UPROPERTY()
     FPrimaryAssetId PartDefinitionID;
+
+    // Persistent catalogue identity.
+    UPROPERTY()
+    FMachinePartDefinitionIdentity DefinitionIdentity;
 
     UPROPERTY()
     FTransform RelativeTransform = FTransform::Identity;

@@ -45,6 +45,7 @@ bool UMachineGraphComponent::AddNode(
 
     NewNode.NodeID = FGuid::NewGuid();
     NewNode.PartDefinitionID = DefinitionID;
+    NewNode.DefinitionIdentity = Definition->GetDefinitionIdentity();
     NewNode.RelativeTransform = RelativeTransform;
 
     for (const FMachineAttachmentPoint& Point : Definition->AttachmentPoints)

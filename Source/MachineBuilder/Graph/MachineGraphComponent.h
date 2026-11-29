@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "CoreMinimal.h"
@@ -22,6 +23,17 @@ public:
         FString& OutError
     );
 
+    /**
+     * Adds a node using an existing identifier.
+     * Intended for topology reconstruction.
+     */
+    bool AddNodeWithID(
+        const UMachinePartDefinition* Definition,
+        const FTransform& RelativeTransform,
+        const FGuid& RequestedNodeID,
+        FString& OutError
+    );
+
     bool RemoveNode(
         const FGuid& NodeID,
         FString& OutError
@@ -37,14 +49,32 @@ public:
         FString& OutError
     );
 
+    /**
+     * Adds an edge using an existing identifier.
+     * Intended for topology reconstruction.
+     */
+    bool AddEdgeWithID(
+        FGuid NodeA,
+        FName SocketA,
+        FGuid NodeB,
+        FName SocketB,
+        EConnectionType ConnectionType,
+        const FGuid& RequestedConnectionID,
+        FString& OutError
+    );
+
     bool RemoveEdge(
         const FGuid& ConnectionID,
         FString& OutError
     );
 
-    const FMachineNode* FindNode(const FGuid& NodeID) const;
+    const FMachineNode* FindNode(
+        const FGuid& NodeID
+    ) const;
 
-    const FMachineEdge* FindEdge(const FGuid& ConnectionID) const;
+    const FMachineEdge* FindEdge(
+        const FGuid& ConnectionID
+    ) const;
 
     const TArray<FMachineNode>& GetNodes() const;
 
@@ -54,9 +84,12 @@ public:
 
     int32 GetEdgeCount() const;
 
-    TArray<TArray<FGuid>> GetConnectedComponents() const;
+    TArray<TArray<FGuid>>
+    GetConnectedComponents() const;
 
-    bool ValidateGraph(TArray<FString>& OutErrors) const;
+    bool ValidateGraph(
+        TArray<FString>& OutErrors
+    ) const;
 
     void ClearGraph();
 
