@@ -70,6 +70,7 @@ public:
 private:
 
     friend class FMachineDesignOperations;
+    friend class FMachineDesignRestoration;
 
     UPROPERTY(
         VisibleAnywhere,

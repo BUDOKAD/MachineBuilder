@@ -1,3 +1,4 @@
+
 using System.IO;
 using UnrealBuildTool;
 
@@ -19,7 +20,10 @@ public class MachineBuilder : ModuleRules
         );
 
         PrivateDependencyModuleNames.AddRange(
-            new string[] { }
+            new string[]
+            {
+                "Json"
+            }
         );
 
         // Internal module headers.

@@ -51,6 +51,31 @@ bool FMachineDesignGraphAdapter::BuildGraphFromDesign(
         return false;
     }
 
+    // Missing definitions are acceptable in design data,
+    // but prevent complete graph reconstruction.
+
+    if (Report.HasIssue(
+        EMachineDesignValidationCode::MissingPartDefinition))
+    {
+        OutError =
+            TEXT("Graph conversion requires all part definitions to be available.");
+
+        for (const FMachineDesignValidationIssue& Issue :
+             Report.GetIssues())
+        {
+            if (Issue.Code ==
+                EMachineDesignValidationCode::MissingPartDefinition)
+            {
+                OutError += FString::Printf(
+                    TEXT("\nMissing definition for node %s."),
+                    *Issue.DesignNodeID.ToString()
+                );
+            }
+        }
+
+        return false;
+    }
+
     // Create an independent candidate.
     // Never modify the caller's existing graph.
     TStrongObjectPtr<UMachineGraphComponent> Candidate(

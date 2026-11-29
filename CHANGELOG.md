@@ -2,7 +2,16 @@
 
 This file records development increments, not released product versions.
 
-## Unreleased — machine design foundation (Commit 005)
+## Unreleased — machine design persistence (Commit 006)
+- Add versioned JSON serialization and validated restoration with stable design identities.
+- Preserve unavailable part definition references with recovery warnings.
+- Validate document syntax, fields, UTF-8 encoding and storage paths.
+- Prepare and verify temporary documents before publication; protect existing backups and unsupported documents.
+- Provide explicit backup loading and structured recovery diagnostics.
+- Extend editor automation coverage to 467 tests, with a reported passing run (0 failures, 0 skips).
+- Interactive construction, modular physics and runtime/campaign persistence remain planned.
+
+## Commit 005 — 1208d77 (2026-11-29)
 - Add stable versioned part identities and catalogue lookup.
 - Add independent design data, validation reports and atomic editing commands.
 - Preserve topology identifiers in standalone graph conversion.
