@@ -19,14 +19,14 @@ public:
     UMachinePartVisualComponent();
 
     // Initializes this visual component from a part definition.
-    UFUNCTION(BlueprintCallable, Category = "Machine Builder|Visuals")
+
     bool InitializeFromDefinition(
         UMachinePartDefinition* Definition,
         FString& OutError
     );
 
     // Changes the visual representation according to damage stage.
-    UFUNCTION(BlueprintCallable, Category = "Machine Builder|Visuals")
+
     bool SetDamageStage(
         EMachineDamageStage NewStage,
         FString& OutError
@@ -39,11 +39,11 @@ public:
     UMachinePartDefinition* GetPartDefinition() const;
 
     // Registers a new impact record for this machine part.
-	bool AddHitRecord(
+    bool AddHitRecord(
     FMachineHitRecord HitRecord,
     FGuid& OutHitID,
     FString& OutError
-	);
+    );
 
 // Returns all registered impact records.
 const TArray<FMachineHitRecord>& GetHitRecords() const;
@@ -66,11 +66,10 @@ private:
         EMachineDamageStage::Pristine;
 
     // Runtime impact records stored in part-local coordinates.
-	UPROPERTY(Transient)
-	TArray<FMachineHitRecord> HitRecords;
+    UPROPERTY(Transient)
+    TArray<FMachineHitRecord> HitRecords;
 
     UStaticMesh* ResolveMeshForStage(
         EMachineDamageStage Stage
     ) const;
 };
-

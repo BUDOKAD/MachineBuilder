@@ -6,6 +6,8 @@
 
 #include "Data/MachinePartDefinition.h"
 #include "Graph/MachineGraphComponent.h"
+#include "Damage/MachineDamageComponent.h"
+
 
 AMachineBuilderActor::AMachineBuilderActor()
 {
@@ -19,6 +21,10 @@ AMachineBuilderActor::AMachineBuilderActor()
 
     MachineGraph = CreateDefaultSubobject<UMachineGraphComponent>(
         TEXT("MachineGraph")
+    );
+
+    MachineDamage = CreateDefaultSubobject<UMachineDamageComponent>(
+        TEXT("MachineDamage")
     );
 }
 
@@ -44,11 +50,23 @@ bool AMachineBuilderActor::AddPart(
         return false;
     }
 
+    if (!IsValid(MachineDamage))
+    {
+        OutError = TEXT("Machine damage component is invalid.");
+        return false;
+    }
+
+    if (!IsValid(SceneRoot))
+    {
+        OutError = TEXT("Scene root is invalid.");
+        return false;
+    }
+
     // Convert world transform into builder-relative transform.
     const FTransform RelativeTransform =
         WorldTransform.GetRelativeTransform(GetActorTransform());
 
-    // Create graph node first.
+    // Create graph node.
     FGuid NewNodeID;
 
     if (!MachineGraph->AddNode(
@@ -60,24 +78,58 @@ bool AMachineBuilderActor::AddPart(
         return false;
     }
 
+    // Register runtime damage state.
+    if (!MachineDamage->RegisterPart(
+        NewNodeID,
+        Definition->DamageProfile,
+        OutError))
+    {
+        FString RollbackError;
+
+        MachineGraph->RemoveNode(
+            NewNodeID,
+            RollbackError
+        );
+
+        return false;
+    }
+
+    // Rollback helper for failures during visual creation.
+    const auto RollbackPart = [&]()
+    {
+        FString RollbackError;
+
+        MachineDamage->UnregisterPart(
+            NewNodeID,
+            RollbackError
+        );
+
+        MachineGraph->RemoveNode(
+            NewNodeID,
+            RollbackError
+        );
+    };
+
     // Create dedicated visual component.
     UMachinePartVisualComponent* Visual =
         NewObject<UMachinePartVisualComponent>(this);
 
     if (!IsValid(Visual))
     {
-        FString RollbackError;
-        MachineGraph->RemoveNode(NewNodeID, RollbackError);
+        RollbackPart();
 
         OutError = TEXT("Failed to create visual component.");
         return false;
     }
 
-    // Initialize visual component using part definition.
-    if (!Visual->InitializeFromDefinition(Definition, OutError))
+    // Initialize visual component.
+    if (!Visual->InitializeFromDefinition(
+        Definition,
+        OutError))
     {
-        FString RollbackError;
-        MachineGraph->RemoveNode(NewNodeID, RollbackError);
+        Visual->DestroyComponent();
+
+        RollbackPart();
 
         return false;
     }
@@ -88,6 +140,16 @@ bool AMachineBuilderActor::AddPart(
     AddInstanceComponent(Visual);
     Visual->RegisterComponent();
 
+    if (!Visual->IsRegistered())
+    {
+        Visual->DestroyComponent();
+
+        RollbackPart();
+
+        OutError = TEXT("Failed to register visual component.");
+        return false;
+    }
+
     // Associate visual component with graph node.
     PartVisuals.Add(NewNodeID, Visual);
 
@@ -97,46 +159,8 @@ bool AMachineBuilderActor::AddPart(
 }
 
 
-
 bool AMachineBuilderActor::RemovePart(
     const FGuid& NodeID,
-    FString& OutError)
-{
-    OutError.Reset();
-
-    if (!IsValid(MachineGraph))
-    {
-        OutError = TEXT("Machine graph component is invalid.");
-        return false;
-    }
-
-    if (!MachineGraph->RemoveNode(NodeID, OutError))
-    {
-        return false;
-    }
-
-    // Remove visual representation.
-    TObjectPtr<UMachinePartVisualComponent>* FoundVisual =
-        PartVisuals.Find(NodeID);
-
-    if (FoundVisual != nullptr)
-    {
-        UMachinePartVisualComponent* Visual = FoundVisual->Get();
-
-        PartVisuals.Remove(NodeID);
-
-        if (IsValid(Visual))
-        {
-            Visual->DestroyComponent();
-        }
-    }
-
-    return true;
-}
-
-bool AMachineBuilderActor::SetPartDamageStage(
-    const FGuid& NodeID,
-    EMachineDamageStage NewStage,
     FString& OutError)
 {
     OutError.Reset();
@@ -147,31 +171,62 @@ bool AMachineBuilderActor::SetPartDamageStage(
         return false;
     }
 
-    if (!IsValid(MachineGraph) ||
-        MachineGraph->FindNode(NodeID) == nullptr)
+    if (!IsValid(MachineGraph))
+    {
+        OutError = TEXT("Machine graph component is invalid.");
+        return false;
+    }
+
+    if (!IsValid(MachineDamage))
+    {
+        OutError = TEXT("Machine damage component is invalid.");
+        return false;
+    }
+
+    // Verify graph node existence.
+    if (MachineGraph->FindNode(NodeID) == nullptr)
     {
         OutError = TEXT("Machine part does not exist in the graph.");
         return false;
     }
 
+    // Verify damage state existence.
+    if (!MachineDamage->IsPartRegistered(NodeID))
+    {
+        OutError = TEXT("Machine part damage state is missing.");
+        return false;
+    }
+
+    // Remove graph node and connected edges.
+    if (!MachineGraph->RemoveNode(NodeID, OutError))
+    {
+        return false;
+    }
+
+    // Remove runtime damage state.
+    if (!MachineDamage->UnregisterPart(NodeID, OutError))
+    {
+        return false;
+    }
+
+    // Remove visual representation.
     TObjectPtr<UMachinePartVisualComponent>* FoundVisual =
         PartVisuals.Find(NodeID);
 
-    if (FoundVisual == nullptr)
+    if (FoundVisual != nullptr)
     {
-        OutError = TEXT("Visual component was not found.");
-        return false;
+        UMachinePartVisualComponent* Visual =
+            FoundVisual->Get();
+
+        PartVisuals.Remove(NodeID);
+
+        if (IsValid(Visual))
+        {
+            Visual->DestroyComponent();
+        }
     }
 
-    UMachinePartVisualComponent* Visual = FoundVisual->Get();
-
-    if (!IsValid(Visual))
-    {
-        OutError = TEXT("Visual component is invalid.");
-        return false;
-    }
-
-    return Visual->SetDamageStage(NewStage, OutError);
+    return true;
 }
 
 
@@ -310,8 +365,186 @@ bool AMachineBuilderActor::GetPartHitRecordCount(
 
 
 
-UMachineGraphComponent*
-AMachineBuilderActor::GetMachineGraph() const
+    const UMachineGraphComponent*
+    AMachineBuilderActor::GetMachineGraph() const
+    {
+        return MachineGraph;
+    }
+
+    const UMachineDamageComponent*
+    AMachineBuilderActor::GetMachineDamage() const
+    {
+        return MachineDamage;
+    }
+
+int32 AMachineBuilderActor::GetPartCount() const
 {
-    return MachineGraph;
+    return IsValid(MachineGraph)
+        ? MachineGraph->GetNodeCount()
+        : 0;
+}
+
+int32 AMachineBuilderActor::GetConnectionCount() const
+{
+    return IsValid(MachineGraph)
+        ? MachineGraph->GetEdgeCount()
+        : 0;
+}
+
+bool AMachineBuilderActor::HasPart(
+    const FGuid& NodeID
+    ) const
+        {
+    return NodeID.IsValid() &&
+        IsValid(MachineGraph) &&
+        MachineGraph->FindNode(NodeID) != nullptr;
+        }
+
+int32 AMachineBuilderActor::GetRegisteredDamagePartCount() const
+        {
+    return IsValid(MachineDamage)
+        ? MachineDamage->GetRegisteredPartCount()
+        : 0;
+        }
+
+bool AMachineBuilderActor::ApplyPartDamage(
+    const FMachineDamageRequest& Request,
+    FMachineDamageResult& OutResult,
+    FString& OutError
+    )
+{
+    OutResult = FMachineDamageResult();
+    OutError.Reset();
+
+    if (!Request.NodeID.IsValid())
+    {
+        OutError = TEXT("Node ID is invalid.");
+        return false;
+    }
+
+    if (!IsValid(MachineGraph))
+    {
+        OutError = TEXT("Machine graph component is invalid.");
+        return false;
+    }
+
+    if (!IsValid(MachineDamage))
+    {
+        OutError = TEXT("Machine damage component is invalid.");
+        return false;
+    }
+
+    if (MachineGraph->FindNode(Request.NodeID) == nullptr)
+    {
+        OutError = TEXT("Machine part does not exist in the graph.");
+        return false;
+    }
+
+    // Find the visual representation before applying damage.
+    const TObjectPtr<UMachinePartVisualComponent>* FoundVisual =
+        PartVisuals.Find(Request.NodeID);
+
+    if (FoundVisual == nullptr)
+    {
+        OutError = TEXT("Part visual component was not found.");
+        return false;
+    }
+
+    UMachinePartVisualComponent* Visual = FoundVisual->Get();
+
+    if (!IsValid(Visual))
+    {
+        OutError = TEXT("Part visual component is invalid.");
+        return false;
+    }
+
+    // Apply gameplay damage.
+    if (!MachineDamage->ApplyDamage(
+        Request,
+        OutResult,
+        OutError))
+    {
+        return false;
+    }
+
+    // Synchronize the visual representation with runtime state.
+    if (Visual->GetDamageStage() != OutResult.NewStage)
+    {
+        FString VisualError;
+
+        if (!Visual->SetDamageStage(
+            OutResult.NewStage,
+            VisualError))
+        {
+            UE_LOG(
+                LogTemp,
+                Error,
+                TEXT("Failed to update damage visuals for part %s: %s"),
+                *Request.NodeID.ToString(),
+                *VisualError
+            );
+        }
+    }
+
+    // Notify gameplay systems after processing damage.
+    BroadcastDamageEvents(OutResult);
+
+    return true;
+}
+
+
+bool AMachineBuilderActor::GetPartDamageState(
+    const FGuid& NodeID,
+    FMachinePartDamageState& OutState
+) const
+{
+    OutState = FMachinePartDamageState();
+
+    if (!NodeID.IsValid())
+    {
+        return false;
+    }
+
+    if (!IsValid(MachineGraph) ||
+        !IsValid(MachineDamage))
+    {
+        return false;
+    }
+
+    if (MachineGraph->FindNode(NodeID) == nullptr)
+    {
+        return false;
+    }
+
+    return MachineDamage->GetPartDamageState(
+        NodeID,
+        OutState
+    );
+}
+void AMachineBuilderActor::BroadcastDamageEvents(
+    const FMachineDamageResult& DamageResult
+)
+{
+    const FMachineDamageResult EventResult = DamageResult;
+
+    if (EventResult.AppliedDamage > 0.0f)
+    {
+        OnPartDamaged.Broadcast(EventResult);
+    }
+
+    if (EventResult.bStageChanged)
+    {
+        OnPartDamageStageChanged.Broadcast(EventResult);
+    }
+
+    if (EventResult.bStageChanged &&
+        EventResult.bPartDestroyed)
+    {
+        OnPartDestroyed.Broadcast(EventResult);
+    }
+
+    if (EventResult.bRicochet)
+    {
+        OnPartRicochet.Broadcast(EventResult);
+    }
 }

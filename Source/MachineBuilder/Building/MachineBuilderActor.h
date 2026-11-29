@@ -11,6 +11,13 @@ class UMachineGraphComponent;
 class UMachinePartDefinition;
 class USceneComponent;
 class UMachinePartVisualComponent;
+class UMachineDamageComponent;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
+    FMachinePartDamageEvent,
+    const FMachineDamageResult&,
+    DamageResult
+);
 
 UCLASS(BlueprintType, Blueprintable)
 class MACHINEBUILDER_API AMachineBuilderActor : public AActor
@@ -36,59 +43,103 @@ public:
         const FGuid& NodeID,
         FString& OutError
     );
-    // Changes the visual damage stage of a specific machine part.
-	UFUNCTION(BlueprintCallable, Category = "Machine Builder|Visuals")
-	bool SetPartDamageStage(
+
+    // Registers an impact on a specific machine part.
+    UFUNCTION(BlueprintCallable, Category = "Machine Builder|Damage")
+    bool RegisterPartHit(
     const FGuid& NodeID,
-    EMachineDamageStage NewStage,
+    const FVector& WorldPosition,
+    const FVector& WorldNormal,
+    EMachineDamageType DamageType,
+    float HitStrength,
+    float HitRadius,
+    FGuid& OutHitID,
     FString& OutError
-	);
+    );
 
-	// Registers an impact on a specific machine part.
-	UFUNCTION(BlueprintCallable, Category = "Machine Builder|Damage")
-	bool RegisterPartHit(
-	const FGuid& NodeID,
-	const FVector& WorldPosition,
-	const FVector& WorldNormal,
-	EMachineDamageType DamageType,
-	float HitStrength,
-	float HitRadius,
-	FGuid& OutHitID,
-	FString& OutError
-	);
+    // Returns the number of registered hits for a machine part.
+    UFUNCTION(BlueprintCallable, Category = "Machine Builder|Damage")
+    bool GetPartHitRecordCount(
+    const FGuid& NodeID,
+    int32& OutHitCount,
+    FString& OutError
+    ) const;
 
-	// Returns the number of registered hits for a machine part.
-	UFUNCTION(BlueprintCallable, Category = "Machine Builder|Damage")
-	bool GetPartHitRecordCount(
-	const FGuid& NodeID,
-	int32& OutHitCount,
-	FString& OutError
-	) const;
-    // Returns the machine graph managed by this builder.
+        // Returns read-only access to the machine graph.
+    const UMachineGraphComponent* GetMachineGraph() const;
+
+    // Returns read-only access to the machine damage system.
+    const UMachineDamageComponent* GetMachineDamage() const;
+
+    // Returns the number of parts in the machine graph.
     UFUNCTION(BlueprintPure, Category = "Machine Builder")
-    UMachineGraphComponent* GetMachineGraph() const;
+    int32 GetPartCount() const;
 
-protected:
+    // Returns the number of connections in the machine graph.
+    UFUNCTION(BlueprintPure, Category = "Machine Builder")
+    int32 GetConnectionCount() const;
 
-    UPROPERTY(
-        VisibleAnywhere,
-        BlueprintReadOnly,
-        Category = "Machine Builder",
-        meta = (AllowPrivateAccess = "true")
-    )
+    // Checks whether the machine contains a specific part.
+    UFUNCTION(BlueprintPure, Category = "Machine Builder")
+    bool HasPart(const FGuid& NodeID) const;
+
+    // Returns the number of registered damage states.
+    UFUNCTION(BlueprintPure, Category = "Machine Builder|Damage")
+    int32 GetRegisteredDamagePartCount() const;
+
+    // Applies gameplay damage to a specific machine part.
+    UFUNCTION(BlueprintCallable, Category = "Machine Builder|Damage")
+    bool ApplyPartDamage(
+        const FMachineDamageRequest& Request,
+        FMachineDamageResult& OutResult,
+        FString& OutError
+    );
+
+    // Returns the runtime damage state of a specific part.
+    UFUNCTION(BlueprintPure, Category = "Machine Builder|Damage")
+    bool GetPartDamageState(
+        const FGuid& NodeID,
+        FMachinePartDamageState& OutState
+    ) const;
+
+
+// Broadcast when a part loses durability.
+UPROPERTY(BlueprintAssignable, Category = "Machine Builder|Damage|Events")
+FMachinePartDamageEvent OnPartDamaged;
+
+// Broadcast when a part changes its damage stage.
+UPROPERTY(BlueprintAssignable, Category = "Machine Builder|Damage|Events")
+FMachinePartDamageEvent OnPartDamageStageChanged;
+
+// Broadcast when a part transitions to the destroyed stage.
+UPROPERTY(BlueprintAssignable, Category = "Machine Builder|Damage|Events")
+FMachinePartDamageEvent OnPartDestroyed;
+
+// Broadcast when an impact results in a ricochet.
+UPROPERTY(BlueprintAssignable, Category = "Machine Builder|Damage|Events")
+FMachinePartDamageEvent OnPartRicochet;
+
+
+    private:
+
+    // Root component of the machine.
+    UPROPERTY(VisibleAnywhere, Category = "Machine Builder")
     TObjectPtr<USceneComponent> SceneRoot;
 
-    UPROPERTY(
-        VisibleAnywhere,
-        BlueprintReadOnly,
-        Category = "Machine Builder",
-        meta = (AllowPrivateAccess = "true")
-    )
+    // Internal machine topology.
+    UPROPERTY(VisibleAnywhere, Category = "Machine Builder")
     TObjectPtr<UMachineGraphComponent> MachineGraph;
 
-private:
+    // Internal runtime damage system.
+    UPROPERTY(VisibleAnywhere, Category = "Machine Builder|Damage")
+    TObjectPtr<UMachineDamageComponent> MachineDamage;
 
     // Visual components indexed by their graph node IDs.
     UPROPERTY(Transient)
     TMap<FGuid, TObjectPtr<UMachinePartVisualComponent>> PartVisuals;
+
+    // Dispatches gameplay events after damage processing.
+    void BroadcastDamageEvents(
+        const FMachineDamageResult& DamageResult
+    );
 };
