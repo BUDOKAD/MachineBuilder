@@ -15,3 +15,8 @@ Open the editor and run the MachineBuilder automation tests. Verify discovery an
 
 ## Current limitations
 Graph connections do not establish physical constraints. Visual damage is mesh-based; no complete repair, detachment, functional network or campaign simulation is implemented. Damage is currently coupled to actor/visual orchestration. Design editing and standalone graph conversion are implemented in C++; they do not synchronize live actors. Design persistence is implemented in C++ with explicit main and backup loading. File publication currently supports Windows and assumes synchronous game-thread execution, a trusted storage directory and one writer. Automatic recovery, schema migration and runtime persistence remain planned. The next work evaluates modular physics feasibility before expanding the workshop. Future scope is subject to validation.
+
+
+## Commit 007 - Implementation update
+
+Commit 007 verification on UE 5.6 / Win64: reported 481 automation tests passing, zero failures or skips. Experimental physics fixtures use PhysicsCore and ProceduralMeshComponent. G1 benchmark measured editor frame times under simplified conditions, not production game performance. Laboratory classes are not a shipping backend. Next: interactive workshop; production physics and advanced mobility remain outstanding.

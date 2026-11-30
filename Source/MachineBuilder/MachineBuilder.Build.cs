@@ -22,7 +22,9 @@ public class MachineBuilder : ModuleRules
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "Json"
+                "Json",
+                "PhysicsCore",
+                "ProceduralMeshComponent"
             }
         );
 

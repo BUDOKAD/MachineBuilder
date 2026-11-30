@@ -21,3 +21,8 @@ Commit 006 extends the foundation with 467 editor automation tests, with a repor
 Requires Unreal Engine 5.6, Visual Studio 2022 with C++ tooling and Git on Windows. Open `MachineBuilder.uproject` or generate IDE project files, build `MachineBuilderEditor` (Win64 Development), and run the MachineBuilder automation suite in the editor. See [development notes](Docs/Development.md) and [changelog](CHANGELOG.md).
 
 Detailed design and commercial planning are maintained separately. No open-source license is granted by this README. Third-party components remain subject to their respective terms.
+
+
+## Commit 007 - Implementation update
+
+Commit 007 completed a physics feasibility study and selected a hybrid approach using rigid groups and movable constraints. The experimental topology analyzer and laboratory fixtures are not a production physics backend. Reported regression: 481 passing automation tests. The next development increment is an interactive construction workshop. The project is not yet a playable MVP.

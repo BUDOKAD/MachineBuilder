@@ -31,3 +31,14 @@ This file records development increments, not released product versions.
 - Existing graph and hit-record foundations retained; automation suite reached 35 declared tests, with a reported passing run.
 
 Earlier history is available in Git. This summary does not reconstruct unverified earlier commit contents.
+
+
+## Commit 007 - Implementation update
+
+### Commit 007 - Physics feasibility
+
+- Added experimental mechanical topology analysis and 14 automation tests.
+- Investigated rigid groups, joints, mass properties, collision mapping, structural splitting and wheeled mobility.
+- Selected hybrid mechanical physics as the future production direction.
+- Completed 15 corrected laboratory benchmark configurations; reported 481 passing automation tests.
+- Deferred walking and climbing development in favor of the interactive workshop.
