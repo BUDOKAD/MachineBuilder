@@ -1,5 +1,8 @@
 
 #include "MachinePartDefinition.h"
+#if WITH_EDITOR
+#include "Engine/StaticMeshSocket.h"
+#endif
 
 namespace
 {
@@ -389,3 +392,65 @@ bool UMachinePartDefinition::FindAttachmentPoint(
 
     return true;
 }
+
+#if WITH_EDITOR
+void UMachinePartDefinition::ImportMachineSocketsFromMesh()
+{
+
+    if (!IsValid(Mesh))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Machine socket import: no mesh"));
+        return;
+    }
+    TArray<FMachineAttachmentPoint> Candidate = AttachmentPoints;
+    TSet<FName> ExistingNames;
+    for (const auto& P : Candidate)
+    {
+        if (P.SocketName.IsNone() || ExistingNames.Contains(P.SocketName))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("Machine socket import: existing names must be nonempty and unique"));
+            return;
+        }
+        ExistingNames.Add(P.SocketName);
+    }
+    TSet<FName> Seen;
+    int32 Added=0, Updated=0;
+    for (const UStaticMeshSocket* Socket : Mesh->Sockets)
+    {
+        if (!IsValid(Socket) || !Socket->SocketName.ToString().StartsWith(TEXT("MB_"))) { continue; }
+        if (Seen.Contains(Socket->SocketName) || Socket->RelativeLocation.ContainsNaN() || Socket->RelativeRotation.ContainsNaN())
+        {
+            UE_LOG(LogTemp, Warning, TEXT("Machine socket import: invalid or duplicate source socket %s"), *Socket->SocketName.ToString());
+            return;
+        }
+        Seen.Add(Socket->SocketName);
+        const FTransform Local(Socket->RelativeRotation, Socket->RelativeLocation, FVector::OneVector);
+        if (!Local.IsValid()) { return; }
+        auto* Existing = Candidate.FindByPredicate([Socket](const FMachineAttachmentPoint& P){ return P.SocketName == Socket->SocketName; });
+        if (Existing)
+        {
+            Existing->LocalTransform = Local;
+            ++Updated;
+        }
+        else
+        {
+            FMachineAttachmentPoint P;
+            P.SocketName = Socket->SocketName;
+            P.LocalTransform = Local;
+            Candidate.Add(P);
+            ++Added;
+        }
+    }
+    if (Seen.IsEmpty())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Machine socket import: no MB_ sockets found"));
+        return;
+    }
+    // Explicit editor action: preserve all existing non-imported sockets and their metadata.
+    Modify();
+    AttachmentPoints = MoveTemp(Candidate);
+    PostEditChange();
+    MarkPackageDirty();
+    UE_LOG(LogTemp, Display, TEXT("Machine socket import: added=%d updated=%d total=%d; save the definition asset"), Added, Updated, AttachmentPoints.Num());
+}
+#endif

@@ -7,6 +7,7 @@ public class MachineBuilder : ModuleRules
     public MachineBuilder(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        bUseUnity = false;
 
         PublicDependencyModuleNames.AddRange(
             new string[]
@@ -24,7 +25,10 @@ public class MachineBuilder : ModuleRules
             {
                 "Json",
                 "PhysicsCore",
-                "ProceduralMeshComponent"
+                "ProceduralMeshComponent",
+                "UMG",
+                "Slate",
+                "SlateCore"
             }
         );
 

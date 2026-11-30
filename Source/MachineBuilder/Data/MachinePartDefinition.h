@@ -66,6 +66,9 @@ public:
     UFUNCTION(CallInEditor, Category = "Machine Part|Identity")
     void InitializeDefinitionIdentity();
 
+    UFUNCTION(CallInEditor, Category = "Connections", meta=(ToolTip="Import MB_ mesh sockets; update positions and rotations, preserve other points and metadata. Use on new or copied definitions."))
+    void ImportMachineSocketsFromMesh();
+
     /**
      * Creates a new independent catalogue identity.
      * Only use on new or duplicated definitions that
